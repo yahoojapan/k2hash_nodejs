@@ -846,22 +846,7 @@ run_post_build()
 #
 run_pre_test()
 {
-	if [ -n "${IS_TEST_CJS}" ] && [ "${IS_TEST_CJS}" -eq 1 ]; then
-		# [NOTE]
-		# Depending on the NodeJS version, running tests with
-		# TypeScript will cause Mocha to throw an ERR_REQUIRE_CYCLE_MODULE
-		# error. Currently, there is no workaround, so you must
-		# convert your test scripts to CommonJS beforehand and
-		# run them as CommonJS. In this case, set IS_TEST_CJS=1.
-		#
-		if ! /bin/sh -c "npm run build:ts:tests:cjs"; then
-			PRNERR "Failed to run \"npm run build:ts:tests:cjs\"."
-			return 1
-		fi
-		PRNINFO "Finished to run \"npm run build:ts:tests:cjs\"."
-	else
-		PRNINFO "Not implement process before testing."
-	fi
+	PRNINFO "Not implement process before testing."
 	return 0
 }
 
@@ -870,13 +855,7 @@ run_pre_test()
 #
 run_test()
 {
-	if [ -n "${IS_TEST_CJS}" ] && [ "${IS_TEST_CJS}" -eq 1 ]; then
-		TEST_SCRIPTTYPE="commonjs"
-	else
-		TEST_SCRIPTTYPE="typescript"
-	fi
-
-	if ! /bin/sh -c "TEST_SCRIPTTYPE=${TEST_SCRIPTTYPE} npm run test"; then
+	if ! /bin/sh -c "npm run test"; then
 		PRNERR "Failed to run \"npm run test\"."
 		return 1
 	fi
@@ -1568,7 +1547,6 @@ echo "  SHELLCHECK_INCLUDE_IGN        = ${SHELLCHECK_INCLUDE_IGN}"
 echo ""
 echo "  PUBLISH_DOMAIN                = ${PUBLISH_DOMAIN}"
 echo "  IS_NPM_PUBLISHER              = ${IS_NPM_PUBLISHER}"
-echo "  IS_TEST_CJS                   = ${IS_TEST_CJS}"
 echo ""
 
 PRNSUCCESS "Show execution environment variables"
