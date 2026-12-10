@@ -1208,7 +1208,7 @@ Napi::Value K2hNode::Create(const Napi::CallbackInfo& info)
 	// Execute
 	if(hasCallback){
 		// Create worker and Queue it
-		CreateAsyncWorker* worker = new CreateAsyncWorker(maybeCallback, &(obj->_k2hshm), filename, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
+		CreateAsyncWorker* worker = new CreateAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -1396,7 +1396,7 @@ Napi::Value K2hNode::Open(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, &(obj->_k2hshm), filename, isreadonly, false, istempfile, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
+		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename, isreadonly, false, istempfile, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -1551,7 +1551,7 @@ Napi::Value K2hNode::OpenRW(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, &(obj->_k2hshm), filename, false, false, false, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
+		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename, false, false, false, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -1706,7 +1706,7 @@ Napi::Value K2hNode::OpenRO(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, &(obj->_k2hshm), filename, true, false, false, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
+		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename, true, false, false, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -1862,7 +1862,7 @@ Napi::Value K2hNode::OpenTempfile(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, &(obj->_k2hshm), filename, false, false, true, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
+		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename, false, false, true, isfullmapping, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -1991,7 +1991,7 @@ Napi::Value K2hNode::OpenMem(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, &(obj->_k2hshm), std::string(""), false, true, false, true, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
+		OpenAsyncWorker* worker = new OpenAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), std::string(""), false, true, false, true, mask_bitcnt, cmask_bitcnt, max_element_cnt, pagesize);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2057,7 +2057,7 @@ Napi::Value K2hNode::Close(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		CloseAsyncWorker* worker = new CloseAsyncWorker(maybeCallback, &(obj->_k2hshm));
+		CloseAsyncWorker* worker = new CloseAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2196,7 +2196,7 @@ Napi::Value K2hNode::GetValue(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		GetValueAsyncWorker* worker = new GetValueAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), (is_subkey_set ? strsubkey.c_str() : NULL), attrchk, (is_pass_set ? strpass.c_str() : NULL));
+		GetValueAsyncWorker* worker = new GetValueAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), (is_subkey_set ? strsubkey.c_str() : NULL), attrchk, (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2298,7 +2298,7 @@ Napi::Value K2hNode::GetSubkeys(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		GetSubkeysAsyncWorker* worker = new GetSubkeysAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str());
+		GetSubkeysAsyncWorker* worker = new GetSubkeysAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str());
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2463,7 +2463,7 @@ Napi::Value K2hNode::SetValue(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		SetValueAsyncWorker* worker = new SetValueAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), (is_skey_set ? strsubkey.c_str() : NULL), (is_val_set ? strval.c_str() : NULL), (is_pass_set ? strpass.c_str() : NULL), (expire > 0 ? &expire : NULL));
+		SetValueAsyncWorker* worker = new SetValueAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), (is_skey_set ? strsubkey.c_str() : NULL), (is_val_set ? strval.c_str() : NULL), (is_pass_set ? strpass.c_str() : NULL), (expire > 0 ? &expire : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2573,7 +2573,7 @@ Napi::Value K2hNode::AddSubkey(const Napi::CallbackInfo& info)
 
 	// work
 	if(hasCallback){
-		AddSubkeyAsyncWorker* worker = new AddSubkeyAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), strsubkey.c_str(), (is_value_set ? strvalue.c_str() : NULL));
+		AddSubkeyAsyncWorker* worker = new AddSubkeyAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), strsubkey.c_str(), (is_value_set ? strvalue.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2682,7 +2682,7 @@ Napi::Value K2hNode::AddSubkeys(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		AddSubkeysAsyncWorker* worker = new AddSubkeysAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), bySubkeys, skeylen);
+		AddSubkeysAsyncWorker* worker = new AddSubkeysAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), bySubkeys, skeylen);
 		worker->Queue();
 		K2H_Free(bySubkeys);
 		return Napi::Boolean::New(env, true);
@@ -2778,7 +2778,7 @@ Napi::Value K2hNode::Remove(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		RemoveAsyncWorker* worker = new RemoveAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), (is_subkey_set ? strsubkey.c_str() : NULL), false);
+		RemoveAsyncWorker* worker = new RemoveAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), (is_subkey_set ? strsubkey.c_str() : NULL), false);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -2857,7 +2857,7 @@ Napi::Value K2hNode::RemoveAll(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		RemoveAsyncWorker* worker = new RemoveAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), NULL, true);
+		RemoveAsyncWorker* worker = new RemoveAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), NULL, true);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -3500,7 +3500,7 @@ Napi::Value K2hNode::LoadArchive(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		ArchiveAsyncWorker* worker = new ArchiveAsyncWorker(maybeCallback, &(obj->_k2hshm), filename.c_str(), errskip, true);
+		ArchiveAsyncWorker* worker = new ArchiveAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename.c_str(), errskip, true);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -3595,7 +3595,7 @@ Napi::Value K2hNode::PutArchive(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		ArchiveAsyncWorker* worker = new ArchiveAsyncWorker(maybeCallback, &(obj->_k2hshm), filename.c_str(), errskip, false);
+		ArchiveAsyncWorker* worker = new ArchiveAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), filename.c_str(), errskip, false);
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -3652,6 +3652,7 @@ Napi::Value K2hNode::getQueue(const Napi::CallbackInfo& info)
 
 	// Execute
 	objq->_k2hqueue.Init(&obj->_k2hshm, is_fifo, (prefix.empty() ? NULL : reinterpret_cast<const unsigned char*>(prefix.c_str())), (prefix.empty() ? 0 : (prefix.length() + 1)));
+	objq->_parentRef = Napi::Persistent(info.This().As<Napi::Object>());
 	return retobj;
 }
 
@@ -3703,6 +3704,7 @@ Napi::Value K2hNode::getKeyQueue(const Napi::CallbackInfo& info)
 
 	// Execute
 	objq->_k2hkeyqueue.Init(&obj->_k2hshm, is_fifo, (prefix.empty() ? NULL : reinterpret_cast<const unsigned char*>(prefix.c_str())), (prefix.empty() ? 0 : (prefix.length() + 1)));
+	objq->_parentRef = Napi::Persistent(info.This().As<Napi::Object>());
 	return retobj;
 }
 
@@ -4058,7 +4060,7 @@ Napi::Value K2hNode::GetAttrs(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		GetAttrsAsyncWorker* worker = new GetAttrsAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str());
+		GetAttrsAsyncWorker* worker = new GetAttrsAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str());
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -4072,7 +4074,7 @@ Napi::Value K2hNode::GetAttrs(const Napi::CallbackInfo& info)
 			if(0UL == iter->keylength || !iter->pkey){
 				continue;
 			}
-			retarr.Set(pos++, Napi::String::New(env, reinterpret_cast<const char*>(iter->pkey), static_cast<size_t>(strlen(reinterpret_cast<const char*>(iter->pkey)))));
+			retarr.Set(pos++, Napi::String::New(env, reinterpret_cast<const char*>(iter->pkey), K2hStringLength(reinterpret_cast<const char*>(iter->pkey), iter->keylength)));
 		}
 		delete attrs;
 		return retarr;
@@ -4154,7 +4156,7 @@ Napi::Value K2hNode::GetAttrValue(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		GetAttrValueAsyncWorker* worker = new GetAttrValueAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), strattr.c_str());
+		GetAttrValueAsyncWorker* worker = new GetAttrValueAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), strattr.c_str());
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -4173,7 +4175,7 @@ Napi::Value K2hNode::GetAttrValue(const Napi::CallbackInfo& info)
 			if(0 == memcmp(iter->pkey, strattr.c_str(), iter->keylength)){
 				// found
 				if(0 < iter->vallength && iter->pval){
-					Napi::Value val = Napi::String::New(env, reinterpret_cast<const char*>(iter->pval), static_cast<size_t>(strlen(reinterpret_cast<const char*>(iter->pval))));
+					Napi::Value val = Napi::String::New(env, reinterpret_cast<const char*>(iter->pval), K2hStringLength(reinterpret_cast<const char*>(iter->pval), iter->vallength));
 					delete attrs;
 					return val;
 				}else{
@@ -4281,7 +4283,7 @@ Napi::Value K2hNode::AddAttr(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		AddAttrAsyncWorker* worker = new AddAttrAsyncWorker(maybeCallback, &(obj->_k2hshm), strkey.c_str(), strattr.c_str(), (is_val_set ? strval.c_str() : NULL));
+		AddAttrAsyncWorker* worker = new AddAttrAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hshm), strkey.c_str(), strattr.c_str(), (is_val_set ? strval.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{

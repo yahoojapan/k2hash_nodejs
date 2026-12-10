@@ -96,7 +96,7 @@ Napi::FunctionReference	K2hQueue::constructor;
 //---------------------------------------------------------
 // K2hQueue Methods
 //---------------------------------------------------------
-K2hQueue::K2hQueue(const Napi::CallbackInfo& info) : Napi::ObjectWrap<K2hQueue>(info), _cbs(), _k2hqueue()
+K2hQueue::K2hQueue(const Napi::CallbackInfo& info) : Napi::ObjectWrap<K2hQueue>(info), _cbs(), _parentRef(), _k2hqueue()
 {
 }
 
@@ -493,6 +493,9 @@ Napi::Value K2hQueue::Initialize(const Napi::CallbackInfo& info)
 
 	// Execute
 	bool res = obj->_k2hqueue.Init(&objNode->_k2hshm, is_fifo, (prefix.empty() ? NULL : reinterpret_cast<const unsigned char*>(prefix.c_str())), (prefix.empty() ? 0UL : (prefix.length() + 1)));
+	if(res){
+		obj->_parentRef = Napi::Persistent(info[0].As<Napi::Object>());
+	}
 	return Napi::Boolean::New(env, res);
 }
 
@@ -598,7 +601,7 @@ Napi::Value K2hQueue::Push(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hqPushAsyncWorker* worker = new K2hqPushAsyncWorker(maybeCallback, &(obj->_k2hqueue), data.c_str(), (is_pass_set ? pass.c_str() : NULL), (expire <= 0 ? NULL : &expire));
+		K2hqPushAsyncWorker* worker = new K2hqPushAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hqueue), data.c_str(), (is_pass_set ? pass.c_str() : NULL), (expire <= 0 ? NULL : &expire));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -659,7 +662,7 @@ Napi::Value K2hQueue::Count(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hqCountAsyncWorker* worker = new K2hqCountAsyncWorker(maybeCallback, &(obj->_k2hqueue));
+		K2hqCountAsyncWorker* worker = new K2hqCountAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hqueue));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -792,7 +795,7 @@ Napi::Value K2hQueue::Read(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hqReadAsyncWorker* worker = new K2hqReadAsyncWorker(maybeCallback, &(obj->_k2hqueue), pos, (is_pass_set ? strpass.c_str() : NULL));
+		K2hqReadAsyncWorker* worker = new K2hqReadAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hqueue), pos, (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -803,7 +806,7 @@ Napi::Value K2hQueue::Read(const Napi::CallbackInfo& info)
 			K2H_Free(pdata);
 			return env.Null();
 		}else{
-			Napi::String ret = Napi::String::New(env, reinterpret_cast<const char*>(pdata), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pdata))));
+			Napi::String ret = Napi::String::New(env, reinterpret_cast<const char*>(pdata), K2hStringLength(reinterpret_cast<const char*>(pdata), datalen));
 			K2H_Free(pdata);
 			return ret;
 		}
@@ -883,7 +886,7 @@ Napi::Value K2hQueue::Pop(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hqPopAsyncWorker* worker = new K2hqPopAsyncWorker(maybeCallback, &(obj->_k2hqueue), (is_pass_set ? strpass.c_str() : NULL));
+		K2hqPopAsyncWorker* worker = new K2hqPopAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hqueue), (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -894,7 +897,7 @@ Napi::Value K2hQueue::Pop(const Napi::CallbackInfo& info)
 			K2H_Free(pdata);
 			return env.Null();
 		}else{
-			Napi::String ret = Napi::String::New(env, reinterpret_cast<const char*>(pdata), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pdata))));
+			Napi::String ret = Napi::String::New(env, reinterpret_cast<const char*>(pdata), K2hStringLength(reinterpret_cast<const char*>(pdata), datalen));
 			K2H_Free(pdata);
 			return ret;
 		}
@@ -993,7 +996,7 @@ Napi::Value K2hQueue::Remove(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hqRemoveAsyncWorker* worker = new K2hqRemoveAsyncWorker(maybeCallback, &(obj->_k2hqueue), count, (is_pass_set ? strpass.c_str() : NULL));
+		K2hqRemoveAsyncWorker* worker = new K2hqRemoveAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hqueue), count, (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{

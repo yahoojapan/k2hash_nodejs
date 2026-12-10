@@ -270,6 +270,11 @@ upload_asset()
 	fi
 	_RELASE_JSON_TMPFILE="/tmp/${PRGNAME}.$$.release.json"
 
+	if [ -z "${_UPLOAD_REPO_OWNER}" ] || [ -z "${_UPLOAD_REPO_NAME}" ]; then
+		PRNERR "Upload repo owner or name is wrong(${_UPLOAD_REPO})."
+		return 1
+	fi
+
 	#
 	# Check Release tag and get release.json file
 	#
@@ -284,7 +289,7 @@ upload_asset()
 	#		    ...
 	#		}
 	#
-	if ! _RESULT_CODE=$("${CURLCMD}" -s -S -w '%{http_code}' -o "${_RELASE_JSON_TMPFILE}" -X GET "${_UPLOAD_API_URL}/repos/${_UPLOAD_REPO_OWNER}/${_UPLOAD_REPO_NAME}/releases/tags/${_UPLOAD_TAG}" --insecure); then
+	if ! _RESULT_CODE=$("${CURLCMD}" -s -S -w '%{http_code}' -o "${_RELASE_JSON_TMPFILE}" -X GET "${_UPLOAD_API_URL}/repos/${_UPLOAD_REPO_OWNER}/${_UPLOAD_REPO_NAME}/releases/tags/${_UPLOAD_TAG}"); then
 		PRNERR "Not found ${_UPLOAD_TAG} release tag."
 		rm -f "${_RELASE_JSON_TMPFILE}"
 		return 1
@@ -309,6 +314,18 @@ upload_asset()
 	fi
 	_UPLOAD_URL_TEMPL="${FOUND_VALUE_IN_JSON}"
 	rm -f "${_RELASE_JSON_TMPFILE}"
+
+	#
+	# Check upload URL
+	#
+	case "${_UPLOAD_URL_TEMPL}" in
+		https://*.github.com/repos/"${_UPLOAD_REPO_OWNER}"/"${_UPLOAD_REPO_NAME}"/releases/?*/assets*)
+			;;
+		*)
+			PRNERR "Invalid upload URL template: ${_UPLOAD_URL_TEMPL}"
+			return 1
+			;;
+	esac
 
 	# [NOTE]
 	# Convert URL

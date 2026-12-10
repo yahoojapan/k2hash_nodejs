@@ -37,8 +37,8 @@
 class K2hkqPushAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		K2hkqPushAsyncWorker(const Napi::Function& callback, K2HKeyQueue* pobj, const char* pkey, const char* pval, const char* ppass, const time_t* pexpire) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj),
+		K2hkqPushAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HKeyQueue* pobj, const char* pkey, const char* pval, const char* ppass, const time_t* pexpire) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj),
 			_is_key_set(NULL != pkey), _strkey(pkey ? pkey : ""), _is_val_set(NULL != pval), _strval(pval ? pval : ""), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _expire(pexpire ? *pexpire : 0)
 		{
 			_callbackRef.Ref();
@@ -98,6 +98,7 @@ class K2hkqPushAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HKeyQueue*			_pk2hkqobj;
 		bool					_is_key_set;
@@ -119,8 +120,8 @@ class K2hkqPushAsyncWorker : public Napi::AsyncWorker
 class K2hkqCountAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		K2hkqCountAsyncWorker(const Napi::Function& callback, K2HKeyQueue* pobj) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _rescount(0)
+		K2hkqCountAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HKeyQueue* pobj) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _rescount(0)
 		{
 			_callbackRef.Ref();
 		}
@@ -172,6 +173,7 @@ class K2hkqCountAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HKeyQueue*			_pk2hkqobj;
 		int						_rescount;
@@ -187,8 +189,8 @@ class K2hkqCountAsyncWorker : public Napi::AsyncWorker
 class K2hkqReadAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		K2hkqReadAsyncWorker(const Napi::Function& callback, K2HKeyQueue* pobj, int pos, const char* ppass) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _getpos(pos), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _reskey(), _resval()
+		K2hkqReadAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HKeyQueue* pobj, int pos, const char* ppass) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _getpos(pos), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _reskey(), _resval()
 		{
 			_callbackRef.Ref();
 		}
@@ -221,9 +223,9 @@ class K2hkqReadAsyncWorker : public Napi::AsyncWorker
 			if(!result || !pkey || 0 == keylen){
 				SetError("Failed to read data for K2HKeyQueue.");
 			}else{
-				_reskey.assign(reinterpret_cast<const char*>(pkey), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pkey))));
+				_reskey.assign(reinterpret_cast<const char*>(pkey), K2hStringLength(reinterpret_cast<const char*>(pkey), keylen));
 				if(pval && 0 < vallen){
-					_resval.assign(reinterpret_cast<const char*>(pval), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pval))));
+					_resval.assign(reinterpret_cast<const char*>(pval), K2hStringLength(reinterpret_cast<const char*>(pval), vallen));
 				}
 			}
 			K2H_Free(pkey);
@@ -237,7 +239,7 @@ class K2hkqReadAsyncWorker : public Napi::AsyncWorker
 			Napi::HandleScope scope(env);
 
 			if(_callbackRef && _callbackRef.Value().IsFunction()){
-				_callbackRef.Call({ env.Null(), Napi::String::New(env, _reskey.c_str(), static_cast<size_t>(strlen(_reskey.c_str()))), Napi::String::New(env, _resval.c_str(), static_cast<size_t>(strlen(_resval.c_str()))) });
+				_callbackRef.Call({ env.Null(), Napi::String::New(env, _reskey.c_str(), _reskey.size()), Napi::String::New(env, _resval.c_str(), _resval.size()) });
 			}else{
 				Napi::TypeError::New(env, "Internal error in async worker").ThrowAsJavaScriptException();
 			}
@@ -257,6 +259,7 @@ class K2hkqReadAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HKeyQueue*			_pk2hkqobj;
 		int						_getpos;
@@ -276,8 +279,8 @@ class K2hkqReadAsyncWorker : public Napi::AsyncWorker
 class K2hkqPopAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		K2hkqPopAsyncWorker(const Napi::Function& callback, K2HKeyQueue* pobj, const char* ppass) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _reskey(), _resval()
+		K2hkqPopAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HKeyQueue* pobj, const char* ppass) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _reskey(), _resval()
 		{
 			_callbackRef.Ref();
 		}
@@ -306,9 +309,9 @@ class K2hkqPopAsyncWorker : public Napi::AsyncWorker
 			if(!result || !pkey || 0 == keylen){
 				SetError("Failed to pop data for K2HKeyQueue.");
 			}else{
-				_reskey.assign(reinterpret_cast<const char*>(pkey), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pkey))));
+				_reskey.assign(reinterpret_cast<const char*>(pkey), K2hStringLength(reinterpret_cast<const char*>(pkey), keylen));
 				if(pval && 0 < vallen){
-					_resval.assign(reinterpret_cast<const char*>(pval), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pval))));
+					_resval.assign(reinterpret_cast<const char*>(pval), K2hStringLength(reinterpret_cast<const char*>(pval), vallen));
 				}
 			}
 			K2H_Free(pkey);
@@ -322,7 +325,7 @@ class K2hkqPopAsyncWorker : public Napi::AsyncWorker
 			Napi::HandleScope scope(env);
 
 			if(_callbackRef && _callbackRef.Value().IsFunction()){
-				_callbackRef.Call({ env.Null(), Napi::String::New(env, _reskey.c_str(), static_cast<size_t>(strlen(_reskey.c_str()))), Napi::String::New(env, _resval.c_str(), static_cast<size_t>(strlen(_resval.c_str()))) });
+				_callbackRef.Call({ env.Null(), Napi::String::New(env, _reskey.c_str(), _reskey.size()), Napi::String::New(env, _resval.c_str(), _resval.size()) });
 			}else{
 				Napi::TypeError::New(env, "Internal error in async worker").ThrowAsJavaScriptException();
 			}
@@ -342,6 +345,7 @@ class K2hkqPopAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HKeyQueue*			_pk2hkqobj;
 		bool					_is_pass_set;
@@ -360,8 +364,8 @@ class K2hkqPopAsyncWorker : public Napi::AsyncWorker
 class K2hkqRemoveAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		K2hkqRemoveAsyncWorker(const Napi::Function& callback, K2HKeyQueue* pobj, int count, const char* ppass) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _rmcount(count), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _removed_count(0)
+		K2hkqRemoveAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HKeyQueue* pobj, int count, const char* ppass) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _pk2hkqobj(pobj), _rmcount(count), _is_pass_set(NULL != ppass), _strpass(ppass ? ppass : ""), _removed_count(0)
 		{
 			_callbackRef.Ref();
 		}
@@ -421,6 +425,7 @@ class K2hkqRemoveAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HKeyQueue*			_pk2hkqobj;
 		int						_rmcount;
