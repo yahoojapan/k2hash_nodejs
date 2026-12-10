@@ -22,7 +22,7 @@
 
 import 'mocha';
 import * as fs				from 'fs';
-import * as k2hashModule	from '..';
+import * as k2hashModule	from '../index.mjs';
 
 const k2hash: any			= (k2hashModule && (k2hashModule as any).default) ? (k2hashModule as any).default : k2hashModule;
 
