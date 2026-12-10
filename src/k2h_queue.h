@@ -72,10 +72,11 @@ class K2hQueue : public Napi::ObjectWrap<K2hQueue>
 		// constructor reference
 		static Napi::FunctionReference	constructor;
 
-		StackEmitCB	_cbs;
+		StackEmitCB				_cbs;
 
 	private:
-		K2HQueue	_k2hqueue;
+		Napi::ObjectReference	_parentRef;		// Declared before native queue so the parent outlives its destruction.
+		K2HQueue				_k2hqueue;
 };
 
 #endif

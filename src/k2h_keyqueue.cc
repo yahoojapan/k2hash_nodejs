@@ -96,7 +96,7 @@ Napi::FunctionReference	K2hKeyQueue::constructor;
 //---------------------------------------------------------
 // K2hKeyQueue Methods
 //---------------------------------------------------------
-K2hKeyQueue::K2hKeyQueue(const Napi::CallbackInfo& info) : Napi::ObjectWrap<K2hKeyQueue>(info), _cbs(), _k2hkeyqueue()
+K2hKeyQueue::K2hKeyQueue(const Napi::CallbackInfo& info) : Napi::ObjectWrap<K2hKeyQueue>(info), _cbs(), _parentRef(), _k2hkeyqueue()
 {
 }
 
@@ -478,7 +478,7 @@ Napi::Value K2hKeyQueue::Initialize(const Napi::CallbackInfo& info)
 	K2hKeyQueue* obj = Napi::ObjectWrap<K2hKeyQueue>::Unwrap(info.This().As<Napi::Object>());
 
 	// parse positional optional args
-	if(!info[0].IsObject()){
+	if(!info[0].IsObject() || !info[0].As<Napi::Object>().InstanceOf(K2hNode::constructor.Value())){
 		Napi::TypeError::New(env, "First parameter must be a k2hnode object").ThrowAsJavaScriptException();
 		return env.Undefined();
 	}
@@ -492,6 +492,9 @@ Napi::Value K2hKeyQueue::Initialize(const Napi::CallbackInfo& info)
 
 	// Execute
 	bool res = obj->_k2hkeyqueue.Init(&objNode->_k2hshm, is_fifo, (prefix.empty() ? NULL : reinterpret_cast<const unsigned char*>(prefix.c_str())), (prefix.empty() ? 0UL : (prefix.length() + 1)));
+	if(res){
+		obj->_parentRef = Napi::Persistent(info[0].As<Napi::Object>());
+	}
 	return Napi::Boolean::New(env, res);
 }
 
@@ -617,7 +620,7 @@ Napi::Value K2hKeyQueue::Push(const Napi::CallbackInfo& info)
 	// Execute
 	if(hasCallback){
 		// Queue async worker
-		K2hkqPushAsyncWorker* worker = new K2hkqPushAsyncWorker(maybeCallback, &(obj->_k2hkeyqueue), strkey.c_str(), strval.c_str(), (is_pass_set ? strpass.c_str() : NULL), (is_exp_set && expire > 0 ? &expire : NULL));
+		K2hkqPushAsyncWorker* worker = new K2hkqPushAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hkeyqueue), strkey.c_str(), strval.c_str(), (is_pass_set ? strpass.c_str() : NULL), (is_exp_set && expire > 0 ? &expire : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -678,7 +681,7 @@ Napi::Value K2hKeyQueue::Count(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hkqCountAsyncWorker* worker = new K2hkqCountAsyncWorker(maybeCallback, &(obj->_k2hkeyqueue));
+		K2hkqCountAsyncWorker* worker = new K2hkqCountAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hkeyqueue));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -811,7 +814,7 @@ Napi::Value K2hKeyQueue::Read(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hkqReadAsyncWorker* worker = new K2hkqReadAsyncWorker(maybeCallback, &(obj->_k2hkeyqueue), pos, (is_pass_set ? strpass.c_str() : NULL));
+		K2hkqReadAsyncWorker* worker = new K2hkqReadAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hkeyqueue), pos, (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -827,9 +830,9 @@ Napi::Value K2hKeyQueue::Read(const Napi::CallbackInfo& info)
 		}else{
 			Napi::Array	kvarr = Napi::Array::New(env, 2);
 
-			kvarr.Set((uint32_t)0, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pkey), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pkey))))));
+			kvarr.Set((uint32_t)0, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pkey), K2hStringLength(reinterpret_cast<const char*>(pkey), keylen))));
 			if(pval && 0 < vallen){
-				kvarr.Set((uint32_t)1, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pval), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pval))))));
+				kvarr.Set((uint32_t)1, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pval), K2hStringLength(reinterpret_cast<const char*>(pval), vallen))));
 			}else{
 				kvarr.Set((uint32_t)1, Napi::String::New(env, ""));
 			}
@@ -913,7 +916,7 @@ Napi::Value K2hKeyQueue::Pop(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hkqPopAsyncWorker* worker = new K2hkqPopAsyncWorker(maybeCallback, &(obj->_k2hkeyqueue), (is_pass_set ? strpass.c_str() : NULL));
+		K2hkqPopAsyncWorker* worker = new K2hkqPopAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hkeyqueue), (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{
@@ -929,9 +932,9 @@ Napi::Value K2hKeyQueue::Pop(const Napi::CallbackInfo& info)
 		}else{
 			Napi::Array	kvarr = Napi::Array::New(env, 2);
 
-			kvarr.Set((uint32_t)0, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pkey), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pkey))))));
+			kvarr.Set((uint32_t)0, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pkey), K2hStringLength(reinterpret_cast<const char*>(pkey), keylen))));
 			if(pval && 0 < vallen){
-				kvarr.Set((uint32_t)1, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pval), static_cast<size_t>(strlen(reinterpret_cast<const char*>(pval))))));
+				kvarr.Set((uint32_t)1, Napi::String::New(env, std::string(reinterpret_cast<const char*>(pval), K2hStringLength(reinterpret_cast<const char*>(pval), vallen))));
 			}else{
 				kvarr.Set((uint32_t)1, Napi::String::New(env, ""));
 			}
@@ -1034,7 +1037,7 @@ Napi::Value K2hKeyQueue::Remove(const Napi::CallbackInfo& info)
 
 	// Execute
 	if(hasCallback){
-		K2hkqRemoveAsyncWorker* worker = new K2hkqRemoveAsyncWorker(maybeCallback, &(obj->_k2hkeyqueue), count, (is_pass_set ? strpass.c_str() : NULL));
+		K2hkqRemoveAsyncWorker* worker = new K2hkqRemoveAsyncWorker(maybeCallback, info.This().As<Napi::Object>(), &(obj->_k2hkeyqueue), count, (is_pass_set ? strpass.c_str() : NULL));
 		worker->Queue();
 		return Napi::Boolean::New(env, true);
 	}else{

@@ -38,8 +38,8 @@
 class CreateAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		CreateAsyncWorker(const Napi::Function& callback, K2HShm* k2hshm, const std::string& filename, bool isfullmapping, int mask_bitcnt, int cmask_bitcnt, int max_element_cnt, size_t pagesize) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm),
+		CreateAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* k2hshm, const std::string& filename, bool isfullmapping, int mask_bitcnt, int cmask_bitcnt, int max_element_cnt, size_t pagesize) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm),
 			_filename(filename), _isfullmapping(isfullmapping), _mask_bitcnt(mask_bitcnt), _cmask_bitcnt(cmask_bitcnt), _max_element_cnt(max_element_cnt), _pagesize(pagesize), _result(false)
 		{
 			_callbackRef.Ref();
@@ -95,6 +95,7 @@ class CreateAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		std::string				_filename;
@@ -116,8 +117,8 @@ class CreateAsyncWorker : public Napi::AsyncWorker
 class OpenAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		OpenAsyncWorker(const Napi::Function& callback, K2HShm* k2hshm, const std::string& filename, bool isReadOnly, bool isCreate, bool isTempFile, bool isfullmapping, int mask_bitcnt, int cmask_bitcnt, int max_element_cnt, size_t pagesize) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm),
+		OpenAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* k2hshm, const std::string& filename, bool isReadOnly, bool isCreate, bool isTempFile, bool isfullmapping, int mask_bitcnt, int cmask_bitcnt, int max_element_cnt, size_t pagesize) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm),
 			_filename(filename), _isReadOnly(isReadOnly), _isCreate(isCreate), _isTempFile(isTempFile), _isfullmapping(isfullmapping), _mask_bitcnt(mask_bitcnt), _cmask_bitcnt(cmask_bitcnt), _max_element_cnt(max_element_cnt), _pagesize(pagesize), _result(false)
 		{
 			_callbackRef.Ref();
@@ -173,6 +174,7 @@ class OpenAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		std::string				_filename;
@@ -197,7 +199,7 @@ class OpenAsyncWorker : public Napi::AsyncWorker
 class CloseAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		CloseAsyncWorker(const Napi::Function& callback, K2HShm* k2hshm) : Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm)
+		CloseAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* k2hshm) : Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm)
 		{
 			_callbackRef.Ref();
 		}
@@ -251,6 +253,7 @@ class CloseAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 };
@@ -265,8 +268,8 @@ class CloseAsyncWorker : public Napi::AsyncWorker
 class GetValueAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		GetValueAsyncWorker(const Napi::Function& callback, K2HShm* k2hshm, const char* pkey, const char* psubkey, bool attrchk, const char* ppass) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm),
+		GetValueAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* k2hshm, const char* pkey, const char* psubkey, bool attrchk, const char* ppass) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(k2hshm),
 			_is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_skey_set(psubkey != nullptr), _strsubkey(psubkey ? psubkey : ""), _is_attr_check(attrchk), _is_pass_set(ppass != nullptr), _strpass(ppass ? ppass : ""), _presult(nullptr)
 		{
 			_callbackRef.Ref();
@@ -363,6 +366,7 @@ class GetValueAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -385,8 +389,8 @@ class GetValueAsyncWorker : public Napi::AsyncWorker
 class GetSubkeysAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		GetSubkeysAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _subkey_array()
+		GetSubkeysAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _subkey_array()
 		{
 			_callbackRef.Ref();
 		}
@@ -437,7 +441,7 @@ class GetSubkeysAsyncWorker : public Napi::AsyncWorker
 				Napi::Array	retarr	= Napi::Array::New(env, _subkey_array.size());
 				uint32_t	idx		= 0;
 				for(const auto &_str : _subkey_array){
-					retarr.Set(idx++, Napi::String::New(env, _str.c_str(), static_cast<size_t>(strlen(_str.c_str()))));
+					retarr.Set(idx++, Napi::String::New(env, _str.c_str(), K2hStringLength(_str.c_str(), _str.size())));
 				}
 				_callbackRef.Value().Call({ env.Null(), retarr });
 			}else{
@@ -472,6 +476,7 @@ class GetSubkeysAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -489,8 +494,8 @@ class GetSubkeysAsyncWorker : public Napi::AsyncWorker
 class GetAttrsAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		GetAttrsAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _attrs_array()
+		GetAttrsAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _attrs_array()
 		{
 			_callbackRef.Ref();
 		}
@@ -541,7 +546,7 @@ class GetAttrsAsyncWorker : public Napi::AsyncWorker
 				Napi::Array	retarr	= Napi::Array::New(env, _attrs_array.size());
 				uint32_t	idx		= 0;
 				for(const auto &_str: _attrs_array){
-					retarr.Set(idx++, Napi::String::New(env, _str.c_str(), static_cast<size_t>(strlen(_str.c_str()))));
+					retarr.Set(idx++, Napi::String::New(env, _str.c_str(), K2hStringLength(_str.c_str(), _str.size())));
 				}
 				_callbackRef.Value().Call({ env.Null(), retarr });
 			}else{
@@ -576,6 +581,7 @@ class GetAttrsAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference _callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -593,8 +599,8 @@ class GetAttrsAsyncWorker : public Napi::AsyncWorker
 class GetAttrValueAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		GetAttrValueAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey, const char* pattr) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_attr_set(pattr != nullptr), _strattr(pattr ? pattr : ""), _attrval()
+		GetAttrValueAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey, const char* pattr) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_attr_set(pattr != nullptr), _strattr(pattr ? pattr : ""), _attrval()
 		{
 			_callbackRef.Ref();
 		}
@@ -637,7 +643,7 @@ class GetAttrValueAsyncWorker : public Napi::AsyncWorker
 					if(0 == memcmp(iter->pkey, _strattr.c_str(), iter->keylength)){
 						// found
 						if(0 < iter->vallength && iter->pval){
-							_attrval.assign(reinterpret_cast<const char*>(iter->pval), iter->vallength);
+							_attrval.assign(reinterpret_cast<const char*>(iter->pval), K2hStringLength(reinterpret_cast<const char*>(iter->pval), iter->vallength));
 						}else{
 							SetError("Failed to get attribute value because the attr does not have any value.");
 						}
@@ -662,7 +668,7 @@ class GetAttrValueAsyncWorker : public Napi::AsyncWorker
 			Napi::HandleScope scope(env);
 
 			if(!_callbackRef.IsEmpty()){
-				Napi::String	jsVal = Napi::String::New(env, _attrval.c_str(), static_cast<size_t>(strlen(_attrval.c_str())));
+				Napi::String	jsVal = Napi::String::New(env, _attrval.c_str(), _attrval.size());
 				_callbackRef.Value().Call({ env.Null(), jsVal });
 			}else{
 				Napi::TypeError::New(env, "Internal error in async worker").ThrowAsJavaScriptException();
@@ -697,6 +703,7 @@ class GetAttrValueAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -716,8 +723,8 @@ class GetAttrValueAsyncWorker : public Napi::AsyncWorker
 class SetValueAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		SetValueAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey, const char* psubkey, const char* pval, const char* ppass, const time_t* p_expire) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj),
+		SetValueAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey, const char* psubkey, const char* pval, const char* ppass, const time_t* p_expire) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj),
 			_is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_skey_set(psubkey != nullptr), _strsubkey(psubkey ? psubkey : ""), _is_val_set(pval != nullptr), _strval(pval ? pval : ""), _is_pass_set(ppass != nullptr), _strpass(ppass ? ppass : ""), _expire(p_expire ? *p_expire : 0)
 		{
 			_callbackRef.Ref();
@@ -785,6 +792,7 @@ class SetValueAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -808,8 +816,8 @@ class SetValueAsyncWorker : public Napi::AsyncWorker
 class AddSubkeyAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		AddSubkeyAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey, const char* psubkey, const char* pval) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_skey_set(psubkey != nullptr), _strsubkey(psubkey ? psubkey : ""), _is_val_set(pval != nullptr), _strval(pval ? pval : "")
+		AddSubkeyAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey, const char* psubkey, const char* pval) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_skey_set(psubkey != nullptr), _strsubkey(psubkey ? psubkey : ""), _is_val_set(pval != nullptr), _strval(pval ? pval : "")
 		{
 			_callbackRef.Ref();
 		}
@@ -873,6 +881,7 @@ class AddSubkeyAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -893,8 +902,8 @@ class AddSubkeyAsyncWorker : public Napi::AsyncWorker
 class AddSubkeysAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		AddSubkeysAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey, const unsigned char* psubkeys, size_t skey_length) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _bySubkeys(nullptr), _skeylen(0), _alloc_error(false)
+		AddSubkeysAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey, const unsigned char* psubkeys, size_t skey_length) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _bySubkeys(nullptr), _skeylen(0), _alloc_error(false)
 		{
 			if(psubkeys && 0UL < skey_length){
 				if(nullptr != (_bySubkeys = reinterpret_cast<unsigned char*>(malloc(skey_length)))){
@@ -968,6 +977,7 @@ class AddSubkeysAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -987,8 +997,8 @@ class AddSubkeysAsyncWorker : public Napi::AsyncWorker
 class AddAttrAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		AddAttrAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey, const char* pattrkey, const char* pattrval) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_attr_set(pattrkey != nullptr), _strattr(pattrkey ? pattrkey : ""), _is_val_set(pattrval != nullptr), _strval(pattrval ? pattrval : "")
+		AddAttrAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey, const char* pattrkey, const char* pattrval) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_attr_set(pattrkey != nullptr), _strattr(pattrkey ? pattrkey : ""), _is_val_set(pattrval != nullptr), _strval(pattrval ? pattrval : "")
 		{
 			_callbackRef.Ref();
 		}
@@ -1065,6 +1075,7 @@ class AddAttrAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -1085,8 +1096,8 @@ class AddAttrAsyncWorker : public Napi::AsyncWorker
 class RemoveAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		RemoveAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* pkey, const char* psubkey, bool is_all) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_skey_set(psubkey != nullptr), _strsubkey(psubkey ? psubkey : ""), _is_remove_all(is_all)
+		RemoveAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* pkey, const char* psubkey, bool is_all) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_key_set(pkey != nullptr), _strkey(pkey ? pkey : ""), _is_skey_set(psubkey != nullptr), _strsubkey(psubkey ? psubkey : ""), _is_remove_all(is_all)
 		{
 			if(_is_remove_all){
 				_strsubkey.clear();
@@ -1157,6 +1168,7 @@ class RemoveAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_key_set;
@@ -1176,8 +1188,8 @@ class RemoveAsyncWorker : public Napi::AsyncWorker
 class ArchiveAsyncWorker : public Napi::AsyncWorker
 {
 	public:
-		ArchiveAsyncWorker(const Napi::Function& callback, K2HShm* pobj, const char* file, bool is_error_skip, bool is_load) :
-			Napi::AsyncWorker(callback), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_file_set(file != nullptr), _strfile(file ? file : ""), _errskip(is_error_skip), _is_load_type(is_load)
+		ArchiveAsyncWorker(const Napi::Function& callback, const Napi::Object& owner, K2HShm* pobj, const char* file, bool is_error_skip, bool is_load) :
+			Napi::AsyncWorker(callback), _ownerRef(Napi::Persistent(owner)), _callbackRef(Napi::Persistent(callback)), _k2hshm(pobj), _is_file_set(file != nullptr), _strfile(file ? file : ""), _errskip(is_error_skip), _is_load_type(is_load)
 		{
 			_callbackRef.Ref();
 		}
@@ -1245,6 +1257,7 @@ class ArchiveAsyncWorker : public Napi::AsyncWorker
 		}
 
 	private:
+		Napi::ObjectReference	_ownerRef;		// Keep native state alive until worker destruction, including callback delivery.
 		Napi::FunctionReference	_callbackRef;
 		K2HShm*					_k2hshm;
 		bool					_is_file_set;

@@ -36,6 +36,24 @@
 #include <iostream>
 #include <map>
 
+//
+// Utility
+// Strip only the trailing NUL terminator, while keeping any embedded NUL characters within
+// the specified length.
+//
+#include <cstddef>
+
+inline std::size_t K2hStringLength(const char* data, std::size_t length)
+{
+	if(!data || 0 == length){
+		return 0;
+	}
+	while(0 < length && '\0' == data[length - 1]){
+		--length;
+	}
+	return length;
+}
+
 #endif
 
 /*
