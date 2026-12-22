@@ -54,15 +54,6 @@
 #                       Set this value to only one of the target nodejs
 #                       major versions and OS types.
 #
-#   IS_TEST_CJS       : Set to 1 for testing with CommonJS compiled from
-#                       Typescript test codes(mocha. chai)
-#                       [NOTE]
-#                       Depending on the NodeJS version, running tests with
-#                       TypeScript will cause Mocha to throw an ERR_REQUIRE_CYCLE_MODULE
-#                       error. Currently, there is no workaround, so you must
-#                       convert your test scripts to CommonJS beforehand and
-#                       run them as CommonJS. In this case, set IS_TEST_CJS=1.
-#
 #   PUBLISH_DOMAIN    : Publish to NPM domain(default: registry.npmjs.org)
 #
 # Set these variables according to the CI_NODEJS_MAJOR_VERSION variable.
@@ -91,7 +82,6 @@ IS_OS_ROCKY=0
 IS_OS_ALPINE=0
 
 IS_NPM_PUBLISHER=0
-IS_TEST_CJS=0
 
 PUBLISH_DOMAIN="registry.npmjs.org"
 
@@ -307,6 +297,23 @@ elif echo "${CI_OSTYPE}" | grep -q -i "fedora:44"; then
 
 	IS_OS_FEDORA=1
 
+elif echo "${CI_OSTYPE}" | grep -q -i "alpine:3.25"; then
+	INSTALLER_BIN="apk"
+	UPDATE_CMD="update"
+	UPDATE_CMD_ARG="--no-progress"
+	INSTALL_CMD="add"
+	INSTALL_CMD_ARG="--no-progress --no-cache"
+	INSTALL_AUTO_ARG=""
+	INSTALL_QUIET_ARG="-q"
+	INSTALL_PKG_LIST="bash sudo git build-base util-linux-misc musl-locales tar k2hash-dev"
+	NODEJS_PKG_LIST="nodejs npm python3 icu-data-full"
+
+	IS_OS_ALPINE=1
+
+	if [ "${CI_NODEJS_MAJOR_VERSION}" != "26" ]; then
+		NOT_PROVIDED_NODEVER=1
+	fi
+
 elif echo "${CI_OSTYPE}" | grep -q -i "alpine:3.24"; then
 	INSTALLER_BIN="apk"
 	UPDATE_CMD="update"
@@ -357,14 +364,6 @@ elif echo "${CI_OSTYPE}" | grep -q -i "alpine:3.22"; then
 	if [ "${CI_NODEJS_MAJOR_VERSION}" != "22" ]; then
 		NOT_PROVIDED_NODEVER=1
 	fi
-
-	# [NOTE]
-	# Currently, Alpine 3.22 only supports NodeJS 22, so testing with
-	# CommonJS should not be necessary, but an ERR_REQUIRE_CYCLE_MODULE
-	# error occurs.
-	# Therefore, set IS_TEST_CJS=1 and perform CommonJS testing.
-	#
-	IS_TEST_CJS=1
 fi
 
 #
